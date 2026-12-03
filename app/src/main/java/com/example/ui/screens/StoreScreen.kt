@@ -1,9 +1,20 @@
 package com.example.ui.screens
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,24 +37,23 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AddShoppingCart
-import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.Apps
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Eco
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.LocalShipping
 import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Spa
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Verified
+import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -63,6 +73,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -73,6 +84,15 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.model.Product
 import com.example.data.model.ProductCategory
+import com.example.ui.theme.LiquidGlassCard
+import com.example.ui.theme.LiquidGlassIconOrb
+import com.example.ui.theme.LiquidGlassThemeToggleButton
+import com.example.ui.theme.LocalIsDarkTheme
+import com.example.ui.theme.liquidBouncyClick
+import com.example.ui.theme.liquidGlass
+import com.example.ui.theme.liquidGlassBorderlessFieldColors
+import com.example.ui.theme.liquidGlassFilterChipBorder
+import com.example.ui.theme.liquidGlassFilterChipColors
 import com.example.ui.viewmodel.AppUiState
 
 @Composable
@@ -105,7 +125,7 @@ fun StoreScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .background(Color.Transparent),
         contentPadding = PaddingValues(bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
@@ -130,131 +150,128 @@ fun StoreScreen(
                         )
                     }
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Surface(
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
                             modifier = Modifier
-                                .clickable { onOpenWilayaPicker() }
+                                .liquidBouncyClick { onOpenWilayaPicker() }
+                                .liquidGlass(shape = RoundedCornerShape(50.dp), elevated = true)
+                                .padding(horizontal = 12.dp, vertical = 9.dp)
                                 .testTag("store_wilaya_chip"),
-                            shape = RoundedCornerShape(50.dp),
-                            color = MaterialTheme.colorScheme.primaryContainer
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.LocalShipping,
-                                    contentDescription = "ولاية التوصيل",
-                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Spacer(Modifier.width(6.dp))
-                                Text(
-                                    text = "${uiState.selectedWilaya.code} ${uiState.selectedWilaya.nameAr}",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Icon(
-                                    imageVector = Icons.Default.KeyboardArrowDown,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-                        }
-
-                        FilledTonalIconButton(
-                            onClick = onToggleDarkMode,
-                            modifier = Modifier.testTag("store_dark_mode_toggle")
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
-                                imageVector = if (uiState.isDarkMode) Icons.Default.LightMode else Icons.Default.DarkMode,
-                                contentDescription = if (uiState.isDarkMode) "الوضع النهاري" else "الوضع الليلي"
+                                imageVector = Icons.Default.LocalShipping,
+                                contentDescription = "ولاية التوصيل",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = "${uiState.selectedWilaya.code} ${uiState.selectedWilaya.nameAr}",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Icon(
+                                imageVector = Icons.Default.KeyboardArrowDown,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(16.dp)
                             )
                         }
+
+                        LiquidGlassThemeToggleButton(
+                            isDarkMode = uiState.isDarkMode,
+                            onToggle = onToggleDarkMode,
+                            modifier = Modifier.testTag("store_dark_mode_toggle")
+                        )
                     }
                 }
 
                 Spacer(Modifier.height(14.dp))
 
-                // Hero Banner
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(22.dp),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(176.dp)
-                    ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.img_hero_grove_1796257938823),
-                            contentDescription = "موسم جني الزيتون في الجزائر",
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop
-                        )
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(
-                                    Brush.horizontalGradient(
-                                        colors = listOf(
-                                            Color(0xFF1A2508).copy(alpha = 0.88f),
-                                            Color(0xFF1A2508).copy(alpha = 0.45f),
-                                            Color.Transparent
-                                        )
-                                    )
-                                )
-                        )
-                        Column(
-                            modifier = Modifier
-                                .align(Alignment.CenterStart)
-                                .padding(18.dp)
-                                .fillMaxWidth(0.75f),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Surface(
-                                shape = RoundedCornerShape(50.dp),
-                                color = Color(0xFFD4A733)
-                            ) {
-                                Text(
-                                    text = "حصاد 2025/2026 الطازج",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = Color(0xFF1F1800),
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                )
-                            }
-                            Text(
-                                text = "عصرة أولى على البارد من بساتين الجزائر",
-                                style = MaterialTheme.typography.titleLarge,
-                                color = Color.White
-                            )
-                            Text(
-                                text = "توصيل سريع إلى 69 ولاية • ${uiState.selectedWilaya.nameAr} (${uiState.selectedWilaya.estimatedDays})",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Color.White.copy(alpha = 0.9f)
-                            )
-                        }
-                    }
-                }
-
-                Spacer(Modifier.height(14.dp))
-
-                // Search bar
-                OutlinedTextField(
-                    value = uiState.searchQuery,
-                    onValueChange = onSearchChange,
+                // Hero Banner with Liquid Glass frame
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .testTag("store_search_input"),
-                    placeholder = { Text("ابحث عن زيت بكر، صابون غار، تين، أو ولاية...") },
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                    singleLine = true,
-                    shape = RoundedCornerShape(16.dp)
-                )
+                        .height(180.dp)
+                        .liquidGlass(shape = RoundedCornerShape(26.dp), elevated = true)
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.img_hero_grove_1796257938823),
+                        contentDescription = "موسم جني الزيتون في الجزائر",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.horizontalGradient(
+                                    colors = listOf(
+                                        Color(0xFF162107).copy(alpha = 0.86f),
+                                        Color(0xFF162107).copy(alpha = 0.42f),
+                                        Color.Transparent
+                                    )
+                                )
+                            )
+                    )
+                    Column(
+                        modifier = Modifier
+                            .align(Alignment.CenterStart)
+                            .padding(18.dp)
+                            .fillMaxWidth(0.78f),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(50.dp),
+                            color = Color(0xFFD4A733).copy(alpha = 0.92f)
+                        ) {
+                            Text(
+                                text = "حصاد 2025/2026 الطازج",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color(0xFF1F1800),
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            )
+                        }
+                        Text(
+                            text = "عصرة أولى على البارد من بساتين الجزائر",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = Color.White
+                        )
+                        Text(
+                            text = "توصيل سريع إلى 69 ولاية • ${uiState.selectedWilaya.nameAr} (${uiState.selectedWilaya.estimatedDays})",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color.White.copy(alpha = 0.92f)
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(14.dp))
+
+                // Glass Search bar
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .liquidGlass(shape = RoundedCornerShape(18.dp))
+                ) {
+                    OutlinedTextField(
+                        value = uiState.searchQuery,
+                        onValueChange = onSearchChange,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("store_search_input"),
+                        placeholder = { Text("ابحث عن زيت بكر، صابون غار، تين، أو ولاية...") },
+                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                        singleLine = true,
+                        shape = RoundedCornerShape(18.dp),
+                        colors = liquidGlassBorderlessFieldColors()
+                    )
+                }
             }
         }
 
@@ -266,21 +283,34 @@ fun StoreScreen(
             ) {
                 items(ProductCategory.entries) { category ->
                     val selected = uiState.selectedCategory == category
+                    val chipIcon = when (category) {
+                        ProductCategory.ALL -> Icons.Default.Apps
+                        ProductCategory.EXTRA_VIRGIN_OIL -> Icons.Default.WaterDrop
+                        ProductCategory.ORGANIC_FLAVORED -> Icons.Default.Eco
+                        ProductCategory.OLIVES_DELICACIES -> Icons.Default.Restaurant
+                        ProductCategory.NATURAL_CARE -> Icons.Default.Spa
+                        ProductCategory.TRADITIONAL_MIXES -> Icons.Default.AutoAwesome
+                    }
                     FilterChip(
                         selected = selected,
                         onClick = { onCategorySelect(category) },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = chipIcon,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        },
                         label = { Text(category.labelAr) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.primary,
-                            selectedLabelColor = MaterialTheme.colorScheme.onPrimary
-                        ),
+                        colors = liquidGlassFilterChipColors(),
+                        border = liquidGlassFilterChipBorder(selected),
                         modifier = Modifier.testTag("category_chip_${category.name}")
                     )
                 }
             }
         }
 
-        // Products List (2-item rows on compact/medium or clean detailed cards)
+        // Products List
         val filtered = uiState.filteredProducts
         if (filtered.isEmpty()) {
             item {
@@ -291,11 +321,12 @@ fun StoreScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Icon(
+                    LiquidGlassIconOrb(
                         imageVector = Icons.Default.Eco,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(48.dp)
+                        size = 64.dp,
+                        iconSize = 30.dp,
+                        elevated = true
                     )
                     Text(
                         text = "لا توجد منتجات مطابقة لبحثك",
@@ -316,7 +347,9 @@ fun StoreScreen(
                     onClick = { selectedProduct = product },
                     onAddToCart = { onAddToCart(product, 1) },
                     onToggleFavorite = { onToggleFavorite(product.id) },
-                    modifier = Modifier.padding(horizontal = 16.dp)
+                    modifier = Modifier
+                        .padding(horizontal = 16.dp)
+                        .animateItem()
                 )
             }
         }
@@ -332,16 +365,12 @@ private fun ProductCard(
     onToggleFavorite: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Card(
+    LiquidGlassCard(
         modifier = modifier
             .fillMaxWidth()
-            .clickable { onClick() }
             .testTag("product_card_${product.id}"),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+        shape = RoundedCornerShape(24.dp),
+        onClick = onClick
     ) {
         Row(
             modifier = Modifier
@@ -397,15 +426,33 @@ private fun ProductCard(
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                         )
                     }
+                    val favScale by animateFloatAsState(
+                        targetValue = if (isFavorite) 1.20f else 1f,
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioMediumBouncy,
+                            stiffness = Spring.StiffnessMedium
+                        ),
+                        label = "favScale"
+                    )
+                    val favTint by animateColorAsState(
+                        targetValue = if (isFavorite) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        animationSpec = tween(220),
+                        label = "favTint"
+                    )
                     IconButton(
                         onClick = onToggleFavorite,
-                        modifier = Modifier.size(36.dp)
+                        modifier = Modifier.size(40.dp)
                     ) {
                         Icon(
                             imageVector = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                             contentDescription = if (isFavorite) "إزالة من المفضلة" else "إضافة للمفضلة",
-                            tint = if (isFavorite) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp)
+                            tint = favTint,
+                            modifier = Modifier
+                                .size(20.dp)
+                                .graphicsLayer {
+                                    scaleX = favScale
+                                    scaleY = favScale
+                                }
                         )
                     }
                 }
@@ -446,16 +493,15 @@ private fun ProductCard(
                         }
                     }
 
-                    FilledTonalIconButton(
+                    LiquidGlassIconOrb(
+                        imageVector = Icons.Default.AddShoppingCart,
+                        contentDescription = "أضف إلى السلة",
+                        size = 44.dp,
+                        iconSize = 20.dp,
+                        elevated = true,
                         onClick = onAddToCart,
                         modifier = Modifier.testTag("add_to_cart_${product.id}")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.AddShoppingCart,
-                            contentDescription = "أضف إلى السلة",
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
+                    )
                 }
             }
         }
@@ -476,10 +522,18 @@ fun ProductDetailSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var quantity by remember { mutableIntStateOf(1) }
 
+    val isDark = LocalIsDarkTheme.current
+    val sheetGlassColor = if (isDark) {
+        Color(0xFF171E10).copy(alpha = 0.94f)
+    } else {
+        Color(0xFFF5F8EE).copy(alpha = 0.95f)
+    }
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface
+        containerColor = sheetGlassColor,
+        contentColor = MaterialTheme.colorScheme.onSurface
     ) {
         Column(
             modifier = Modifier
@@ -493,7 +547,7 @@ fun ProductDetailSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(210.dp)
-                    .clip(RoundedCornerShape(20.dp))
+                    .liquidGlass(shape = RoundedCornerShape(22.dp), elevated = true)
             ) {
                 Image(
                     painter = painterResource(id = product.imageResId),
@@ -506,8 +560,7 @@ fun ProductDetailSheet(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(10.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f))
+                        .liquidGlass(shape = CircleShape, elevated = true)
                 ) {
                     Icon(
                         imageVector = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
@@ -523,7 +576,8 @@ fun ProductDetailSheet(
             ) {
                 Surface(
                     shape = RoundedCornerShape(50.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
@@ -545,7 +599,8 @@ fun ProductDetailSheet(
                 if (product.isOrganic) {
                     Surface(
                         shape = RoundedCornerShape(50.dp),
-                        color = MaterialTheme.colorScheme.secondaryContainer
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
                     ) {
                         Text(
                             text = "طبيعي 100%",
@@ -587,7 +642,8 @@ fun ProductDetailSheet(
                     items(product.tastingNotes) { note ->
                         Surface(
                             shape = RoundedCornerShape(10.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            contentColor = MaterialTheme.colorScheme.onSurface
                         ) {
                             Text(
                                 text = "• $note",
@@ -599,26 +655,26 @@ fun ProductDetailSheet(
                 }
             }
 
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                modifier = Modifier.fillMaxWidth()
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .liquidGlass(
+                        shape = RoundedCornerShape(16.dp),
+                        accentTint = MaterialTheme.colorScheme.primary
+                    )
+                    .padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Row(
-                    modifier = Modifier.padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.LocalShipping,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                    Text(
-                        text = "التوصيل متاح إلى $selectedWilayaLabel خلال $deliveryEstimate",
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
+                Icon(
+                    imageVector = Icons.Default.LocalShipping,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = "التوصيل متاح إلى $selectedWilayaLabel خلال $deliveryEstimate",
+                    style = MaterialTheme.typography.bodySmall
+                )
             }
 
             Row(
@@ -626,25 +682,31 @@ fun ProductDetailSheet(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .liquidGlass(shape = RoundedCornerShape(14.dp))
+                        .padding(horizontal = 4.dp)
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(horizontal = 4.dp)
-                    ) {
-                        IconButton(onClick = { if (quantity > 1) quantity-- }) {
-                            Icon(Icons.Default.Remove, contentDescription = "إنقاص الكمية")
-                        }
+                    IconButton(onClick = { if (quantity > 1) quantity-- }) {
+                        Icon(Icons.Default.Remove, contentDescription = "إنقاص الكمية")
+                    }
+                    AnimatedContent(
+                        targetState = quantity,
+                        transitionSpec = {
+                            (slideInVertically { -it / 2 } + fadeIn()) togetherWith
+                                (slideOutVertically { it / 2 } + fadeOut())
+                        },
+                        label = "qtyCounterAnim"
+                    ) { qty ->
                         Text(
-                            text = quantity.toString(),
+                            text = qty.toString(),
                             style = MaterialTheme.typography.titleMedium,
                             modifier = Modifier.padding(horizontal = 8.dp)
                         )
-                        IconButton(onClick = { if (quantity < 20) quantity++ }) {
-                            Icon(Icons.Default.Add, contentDescription = "زيادة الكمية")
-                        }
+                    }
+                    IconButton(onClick = { if (quantity < 20) quantity++ }) {
+                        Icon(Icons.Default.Add, contentDescription = "زيادة الكمية")
                     }
                 }
 

@@ -8,88 +8,90 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.example.R
 
-val CairoFontFamily = FontFamily(
-    Font(R.font.cairo, FontWeight.Normal),
-    Font(R.font.cairo, FontWeight.Medium),
-    Font(R.font.cairo, FontWeight.SemiBold),
-    Font(R.font.cairo, FontWeight.Bold)
+val AlexandriaFontFamily = FontFamily(
+    Font(R.font.alexandria, FontWeight.Normal),
+    Font(R.font.alexandria, FontWeight.Medium),
+    Font(R.font.alexandria, FontWeight.SemiBold),
+    Font(R.font.alexandria, FontWeight.Bold)
 )
 
-val AmiriFontFamily = FontFamily(
-    Font(R.font.amiri, FontWeight.Normal),
-    Font(R.font.amiri, FontWeight.Bold)
+val IbmPlexArabicFontFamily = FontFamily(
+    Font(R.font.ibm_plex_sans_arabic, FontWeight.Normal),
+    Font(R.font.ibm_plex_sans_arabic, FontWeight.Medium),
+    Font(R.font.ibm_plex_sans_arabic, FontWeight.SemiBold),
+    Font(R.font.ibm_plex_sans_arabic, FontWeight.Bold)
 )
 
 val ZaytounTypography = Typography(
     displayLarge = TextStyle(
-        fontFamily = AmiriFontFamily,
+        fontFamily = AlexandriaFontFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 34.sp,
-        lineHeight = 44.sp,
+        fontSize = 32.sp,
+        lineHeight = 42.sp,
         letterSpacing = (-0.25).sp
     ),
     headlineMedium = TextStyle(
-        fontFamily = AmiriFontFamily,
+        fontFamily = AlexandriaFontFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 26.sp,
-        lineHeight = 34.sp
+        fontSize = 24.sp,
+        lineHeight = 32.sp
     ),
     headlineSmall = TextStyle(
-        fontFamily = CairoFontFamily,
+        fontFamily = AlexandriaFontFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 22.sp,
-        lineHeight = 30.sp
+        fontSize = 21.sp,
+        lineHeight = 29.sp
     ),
     titleLarge = TextStyle(
-        fontFamily = CairoFontFamily,
-        fontWeight = FontWeight.Bold,
-        fontSize = 20.sp,
-        lineHeight = 28.sp
+        fontFamily = AlexandriaFontFamily,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 19.sp,
+        lineHeight = 27.sp
     ),
     titleMedium = TextStyle(
-        fontFamily = CairoFontFamily,
+        fontFamily = IbmPlexArabicFontFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 16.sp,
         lineHeight = 24.sp
     ),
     titleSmall = TextStyle(
-        fontFamily = CairoFontFamily,
+        fontFamily = IbmPlexArabicFontFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 14.sp,
         lineHeight = 20.sp
     ),
     bodyLarge = TextStyle(
-        fontFamily = CairoFontFamily,
+        fontFamily = IbmPlexArabicFontFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 15.sp,
         lineHeight = 24.sp
     ),
     bodyMedium = TextStyle(
-        fontFamily = CairoFontFamily,
+        fontFamily = IbmPlexArabicFontFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 14.sp,
         lineHeight = 21.sp
     ),
     bodySmall = TextStyle(
-        fontFamily = CairoFontFamily,
+        fontFamily = IbmPlexArabicFontFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 12.sp,
         lineHeight = 18.sp
     ),
     labelLarge = TextStyle(
-        fontFamily = CairoFontFamily,
+        fontFamily = IbmPlexArabicFontFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 14.sp,
         lineHeight = 20.sp
     ),
     labelMedium = TextStyle(
-        fontFamily = CairoFontFamily,
+        fontFamily = IbmPlexArabicFontFamily,
         fontWeight = FontWeight.Medium,
         fontSize = 12.sp,
         lineHeight = 16.sp
     ),
     labelSmall = TextStyle(
-        fontFamily = CairoFontFamily,
+        fontFamily = IbmPlexArabicFontFamily,
         fontWeight = FontWeight.Medium,
         fontSize = 11.sp,
         lineHeight = 16.sp

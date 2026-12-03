@@ -4,14 +4,38 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Article
 import androidx.compose.material.icons.automirrored.outlined.Article
@@ -26,10 +50,10 @@ import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -43,9 +67,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -59,7 +88,11 @@ import com.example.ui.screens.OrdersTrackingScreen
 import com.example.ui.screens.ProfileScreen
 import com.example.ui.screens.StoreScreen
 import com.example.ui.screens.WilayaPickerSheet
+import com.example.ui.theme.LiquidGlassBackdrop
 import com.example.ui.theme.ZaytounBladiTheme
+import com.example.ui.theme.liquidBouncyClick
+import com.example.ui.theme.liquidGlass
+import com.example.ui.viewmodel.AppUiState
 import com.example.ui.viewmodel.ZaytounViewModel
 
 enum class MainTab(
@@ -102,29 +135,40 @@ fun ZaytounApp() {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     ZaytounBladiTheme(darkTheme = uiState.isDarkMode) {
-        if (uiState.activeUser == null) {
-            AuthScreen(
-                isDarkMode = uiState.isDarkMode,
-                isLoading = uiState.isAuthLoading,
-                errorMessage = uiState.authError,
-                onToggleDarkMode = viewModel::toggleDarkMode,
-                onLogin = viewModel::login,
-                onRegister = viewModel::register,
-                onDemoLogin = viewModel::loginDemoAccount,
-                onClearError = viewModel::clearAuthError
-            )
-        } else {
-            AuthenticatedMainScaffold(
-                uiState = uiState,
-                viewModel = viewModel
-            )
+        LiquidGlassBackdrop {
+            AnimatedContent(
+                targetState = uiState.activeUser == null,
+                transitionSpec = {
+                    (fadeIn(tween(320)) + scaleIn(initialScale = 0.97f, animationSpec = tween(320))) togetherWith
+                        fadeOut(tween(220))
+                },
+                label = "authToMainTransition"
+            ) { isUnauthenticated ->
+                if (isUnauthenticated) {
+                    AuthScreen(
+                        isDarkMode = uiState.isDarkMode,
+                        isLoading = uiState.isAuthLoading,
+                        errorMessage = uiState.authError,
+                        onToggleDarkMode = viewModel::toggleDarkMode,
+                        onLogin = viewModel::login,
+                        onRegister = viewModel::register,
+                        onDemoLogin = viewModel::loginDemoAccount,
+                        onClearError = viewModel::clearAuthError
+                    )
+                } else {
+                    AuthenticatedMainScaffold(
+                        uiState = uiState,
+                        viewModel = viewModel
+                    )
+                }
+            }
         }
     }
 }
 
 @Composable
 private fun AuthenticatedMainScaffold(
-    uiState: com.example.ui.viewmodel.AppUiState,
+    uiState: AppUiState,
     viewModel: ZaytounViewModel
 ) {
     var currentTab by rememberSaveable { mutableStateOf(MainTab.STORE) }
@@ -153,35 +197,21 @@ private fun AuthenticatedMainScaffold(
 
         Scaffold(
             modifier = Modifier.fillMaxSize(),
+            containerColor = Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.onBackground,
             contentWindowInsets = WindowInsets.statusBars,
             snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
             bottomBar = {
                 if (!useRail) {
-                    NavigationBar {
-                        MainTab.entries.forEach { tab ->
-                            val badgeCount = when (tab) {
-                                MainTab.CART -> uiState.cartCount
-                                MainTab.ORDERS -> uiState.activeOrdersCount
-                                else -> 0
-                            }
-                            NavigationBarItem(
-                                selected = currentTab == tab,
-                                onClick = {
-                                    if (tab != MainTab.ORDERS) selectedOrderId = null
-                                    currentTab = tab
-                                },
-                                icon = {
-                                    TabIconWithBadge(
-                                        tab = tab,
-                                        selected = currentTab == tab,
-                                        badgeCount = badgeCount
-                                    )
-                                },
-                                label = { Text(tab.labelAr) },
-                                modifier = Modifier.testTag("nav_tab_${tab.name}")
-                            )
+                    LiquidGlassBottomBar(
+                        currentTab = currentTab,
+                        cartCount = uiState.cartCount,
+                        activeOrdersCount = uiState.activeOrdersCount,
+                        onSelectTab = { tab ->
+                            if (tab != MainTab.ORDERS) selectedOrderId = null
+                            currentTab = tab
                         }
-                    }
+                    )
                 }
             }
         ) { innerPadding ->
@@ -191,7 +221,14 @@ private fun AuthenticatedMainScaffold(
                     .padding(innerPadding)
             ) {
                 if (useRail) {
-                    NavigationRail {
+                    NavigationRail(
+                        containerColor = Color.Transparent,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .padding(10.dp)
+                            .liquidGlass(shape = RoundedCornerShape(28.dp), elevated = true)
+                    ) {
                         MainTab.entries.forEach { tab ->
                             val badgeCount = when (tab) {
                                 MainTab.CART -> uiState.cartCount
@@ -204,11 +241,20 @@ private fun AuthenticatedMainScaffold(
                                     if (tab != MainTab.ORDERS) selectedOrderId = null
                                     currentTab = tab
                                 },
+                                colors = NavigationRailItemDefaults.colors(
+                                    selectedIconColor = MaterialTheme.colorScheme.primary,
+                                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
+                                ),
                                 icon = {
                                     TabIconWithBadge(
                                         tab = tab,
                                         selected = currentTab == tab,
-                                        badgeCount = badgeCount
+                                        badgeCount = badgeCount,
+                                        tint = if (currentTab == tab) MaterialTheme.colorScheme.primary
+                                        else MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 },
                                 label = { Text(tab.labelAr) },
@@ -222,12 +268,20 @@ private fun AuthenticatedMainScaffold(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.TopCenter
                 ) {
-                    Box(
+                    AnimatedContent(
+                        targetState = currentTab,
                         modifier = Modifier
                             .widthIn(max = 840.dp)
-                            .fillMaxSize()
-                    ) {
-                        when (currentTab) {
+                            .fillMaxSize(),
+                        transitionSpec = {
+                            val forward = targetState.ordinal >= initialState.ordinal
+                            val slideOffset = { fullWidth: Int -> if (forward) fullWidth / 12 else -fullWidth / 12 }
+                            (fadeIn(tween(240)) + slideInHorizontally(tween(260), slideOffset)) togetherWith
+                                (fadeOut(tween(180)) + slideOutHorizontally(tween(200)) { -slideOffset(it) })
+                        },
+                        label = "mainTabTransition"
+                    ) { tab ->
+                        when (tab) {
                             MainTab.STORE -> StoreScreen(
                                 uiState = uiState,
                                 onSearchChange = viewModel::updateSearchQuery,
@@ -285,21 +339,143 @@ private fun AuthenticatedMainScaffold(
 }
 
 @Composable
+private fun LiquidGlassBottomBar(
+    currentTab: MainTab,
+    cartCount: Int,
+    activeOrdersCount: Int,
+    onSelectTab: (MainTab) -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Row(
+            modifier = Modifier
+                .widthIn(max = 600.dp)
+                .fillMaxWidth()
+                .height(68.dp)
+                .liquidGlass(shape = RoundedCornerShape(32.dp), elevated = true)
+                .padding(horizontal = 6.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            MainTab.entries.forEach { tab ->
+                val selected = currentTab == tab
+                val badgeCount = when (tab) {
+                    MainTab.CART -> cartCount
+                    MainTab.ORDERS -> activeOrdersCount
+                    else -> 0
+                }
+                val pillColor by animateColorAsState(
+                    targetValue = if (selected) {
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
+                    } else {
+                        Color.Transparent
+                    },
+                    animationSpec = tween(240),
+                    label = "tabPillColor"
+                )
+                val pillBorder by animateColorAsState(
+                    targetValue = if (selected) {
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.38f)
+                    } else {
+                        Color.Transparent
+                    },
+                    animationSpec = tween(240),
+                    label = "tabPillBorder"
+                )
+                val contentColor by animateColorAsState(
+                    targetValue = if (selected) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    animationSpec = tween(220),
+                    label = "tabContentColor"
+                )
+                val iconScale by animateFloatAsState(
+                    targetValue = if (selected) 1.15f else 1f,
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioMediumBouncy,
+                        stiffness = Spring.StiffnessMedium
+                    ),
+                    label = "tabIconScale"
+                )
+
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(pillColor)
+                        .border(1.dp, pillBorder, RoundedCornerShape(24.dp))
+                        .liquidBouncyClick(pressedScale = 0.92f) { onSelectTab(tab) }
+                        .padding(vertical = 4.dp)
+                        .testTag("nav_tab_${tab.name}"),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Box(
+                        modifier = Modifier.graphicsLayer {
+                            scaleX = iconScale
+                            scaleY = iconScale
+                        }
+                    ) {
+                        TabIconWithBadge(
+                            tab = tab,
+                            selected = selected,
+                            badgeCount = badgeCount,
+                            tint = contentColor
+                        )
+                    }
+                    Text(
+                        text = tab.labelAr,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = contentColor,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun TabIconWithBadge(
     tab: MainTab,
     selected: Boolean,
-    badgeCount: Int
+    badgeCount: Int,
+    tint: Color
 ) {
     val icon = if (selected) tab.selectedIcon else tab.unselectedIcon
-    if (badgeCount > 0) {
-        BadgedBox(
-            badge = {
-                Badge { Text(badgeCount.toString()) }
+    BadgedBox(
+        badge = {
+            AnimatedVisibility(
+                visible = badgeCount > 0,
+                enter = scaleIn(
+                    animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy)
+                ) + fadeIn(),
+                exit = scaleOut() + fadeOut()
+            ) {
+                Badge(
+                    containerColor = MaterialTheme.colorScheme.secondary,
+                    contentColor = MaterialTheme.colorScheme.onSecondary
+                ) {
+                    Text(badgeCount.toString())
+                }
             }
-        ) {
-            Icon(imageVector = icon, contentDescription = tab.labelAr)
         }
-    } else {
-        Icon(imageVector = icon, contentDescription = tab.labelAr)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = tab.labelAr,
+            tint = tint,
+            modifier = Modifier.size(22.dp)
+        )
     }
 }

@@ -1,11 +1,24 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -34,13 +47,10 @@ import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
@@ -54,6 +64,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -65,6 +77,11 @@ import com.example.data.local.OrderEntity
 import com.example.data.model.DeliveryType
 import com.example.data.model.PaymentMethod
 import com.example.data.repository.CartItemUi
+import com.example.ui.theme.LiquidGlassCard
+import com.example.ui.theme.LiquidGlassIconOrb
+import com.example.ui.theme.liquidBouncyClick
+import com.example.ui.theme.liquidGlass
+import com.example.ui.theme.liquidGlassTextFieldColors
 import com.example.ui.viewmodel.AppUiState
 
 @Composable
@@ -113,6 +130,9 @@ fun CartCheckoutScreen(
     if (showOtpDialog) {
         AlertDialog(
             onDismissRequest = { showOtpDialog = false },
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            titleContentColor = MaterialTheme.colorScheme.onSurface,
+            textContentColor = MaterialTheme.colorScheme.onSurface,
             icon = {
                 Icon(
                     imageVector = Icons.Default.Lock,
@@ -137,6 +157,7 @@ fun CartCheckoutScreen(
                         placeholder = { Text("مثال: 482910") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
+                        colors = liquidGlassTextFieldColors(),
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("otp_input")
@@ -191,32 +212,36 @@ fun CartCheckoutScreen(
         )
     }
 
+    val glassFieldColors = liquidGlassTextFieldColors()
+
     if (uiState.cartItems.isEmpty()) {
+        val floatTransition = rememberInfiniteTransition(label = "emptyCartFloat")
+        val floatOffsetY by floatTransition.animateFloat(
+            initialValue = -6f,
+            targetValue = 6f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(2200),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "emptyCartOffsetY"
+        )
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
+                .background(Color.Transparent)
                 .padding(32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Surface(
+            LiquidGlassIconOrb(
+                imageVector = Icons.Default.ShoppingBag,
+                contentDescription = null,
+                size = 96.dp,
+                iconSize = 44.dp,
                 shape = RoundedCornerShape(28.dp),
-                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
-                modifier = Modifier.size(92.dp)
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.ShoppingBag,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(44.dp)
-                    )
-                }
-            }
+                elevated = true,
+                modifier = Modifier.graphicsLayer { translationY = floatOffsetY }
+            )
             Spacer(Modifier.height(16.dp))
             Text(
                 text = "سلة المشتريات فارغة",
@@ -243,7 +268,7 @@ fun CartCheckoutScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .background(Color.Transparent),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
@@ -259,15 +284,16 @@ fun CartCheckoutScreen(
                 item = item,
                 onIncrease = { onUpdateQuantity(item.entityId, item.quantity + 1) },
                 onDecrease = { onUpdateQuantity(item.entityId, item.quantity - 1) },
-                onRemove = { onRemoveItem(item.entityId) }
+                onRemove = { onRemoveItem(item.entityId) },
+                modifier = Modifier.animateItem()
             )
         }
 
         // Delivery Section (69 Wilayas)
         item {
-            Card(
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+            LiquidGlassCard(
+                shape = RoundedCornerShape(24.dp),
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -275,12 +301,13 @@ fun CartCheckoutScreen(
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Icon(
+                        LiquidGlassIconOrb(
                             imageVector = Icons.Default.LocalShipping,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
+                            size = 38.dp,
+                            iconSize = 18.dp
                         )
                         Text(
                             text = "التوصيل إلى 69 ولاية",
@@ -288,75 +315,69 @@ fun CartCheckoutScreen(
                         )
                     }
 
-                    Surface(
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { onOpenWilayaPicker() }
+                            .liquidBouncyClick { onOpenWilayaPicker() }
+                            .liquidGlass(
+                                shape = RoundedCornerShape(16.dp),
+                                accentTint = MaterialTheme.colorScheme.primary
+                            )
+                            .padding(14.dp)
                             .testTag("checkout_wilaya_selector"),
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f))
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Row(
-                            modifier = Modifier.padding(14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "ولاية ${wilaya.code} - ${wilaya.nameAr}",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                                )
-                                Text(
-                                    text = "${wilaya.region.labelAr} • المدة المقدرة: ${wilaya.estimatedDays}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
-                                )
-                            }
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "تغيير",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.Bold
+                                text = "ولاية ${wilaya.code} - ${wilaya.nameAr}",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = "${wilaya.region.labelAr} • المدة المقدرة: ${wilaya.estimatedDays}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
+                        Text(
+                            text = "تغيير",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
 
                     DeliveryType.entries.forEach { type ->
                         val feeForType = if (type == DeliveryType.HOME) wilaya.homeDeliveryFeeDzd else wilaya.stopDeskFeeDzd
                         val selected = deliveryType == type
-                        Surface(
+                        Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { deliveryType = type },
-                            shape = RoundedCornerShape(14.dp),
-                            color = if (selected) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(
-                                width = if (selected) 1.5.dp else 1.dp,
-                                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
-                            )
+                                .liquidBouncyClick { deliveryType = type }
+                                .liquidGlass(
+                                    shape = RoundedCornerShape(16.dp),
+                                    elevated = selected,
+                                    accentTint = if (selected) MaterialTheme.colorScheme.primary else null
+                                )
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                RadioButton(selected = selected, onClick = { deliveryType = type })
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(type.labelAr, style = MaterialTheme.typography.titleSmall)
-                                    Text(
-                                        type.descriptionAr,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
+                            RadioButton(selected = selected, onClick = { deliveryType = type })
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(type.labelAr, style = MaterialTheme.typography.titleSmall)
                                 Text(
-                                    text = "$feeForType د.ج",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    fontWeight = FontWeight.Bold
+                                    type.descriptionAr,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
+                            Text(
+                                text = "$feeForType د.ج",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.Bold
+                            )
                         }
                     }
 
@@ -366,7 +387,8 @@ fun CartCheckoutScreen(
                         label = { Text("اسم المستلم") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp)
+                        shape = RoundedCornerShape(14.dp),
+                        colors = glassFieldColors
                     )
                     OutlinedTextField(
                         value = recipientPhone,
@@ -375,7 +397,8 @@ fun CartCheckoutScreen(
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp)
+                        shape = RoundedCornerShape(14.dp),
+                        colors = glassFieldColors
                     )
                     OutlinedTextField(
                         value = address,
@@ -388,7 +411,8 @@ fun CartCheckoutScreen(
                         },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp)
+                        shape = RoundedCornerShape(14.dp),
+                        colors = glassFieldColors
                     )
                 }
             }
@@ -396,9 +420,16 @@ fun CartCheckoutScreen(
 
         // Multiple Secure Electronic Payment Options
         item {
-            Card(
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+            LiquidGlassCard(
+                shape = RoundedCornerShape(24.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .animateContentSize(
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioNoBouncy,
+                            stiffness = Spring.StiffnessMediumLow
+                        )
+                    )
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -406,12 +437,13 @@ fun CartCheckoutScreen(
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Icon(
+                        LiquidGlassIconOrb(
                             imageVector = Icons.Default.VerifiedUser,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
+                            size = 38.dp,
+                            iconSize = 18.dp
                         )
                         Column {
                             Text(
@@ -434,57 +466,52 @@ fun CartCheckoutScreen(
                             PaymentMethod.BARIDIMOB -> Icons.Default.PhoneAndroid
                             PaymentMethod.CASH_ON_DELIVERY -> Icons.Default.Payments
                         }
-                        Surface(
+                        Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable {
+                                .liquidBouncyClick {
                                     selectedPayment = method
                                     validationError = null
                                 }
+                                .liquidGlass(
+                                    shape = RoundedCornerShape(16.dp),
+                                    elevated = isSelected,
+                                    accentTint = if (isSelected) MaterialTheme.colorScheme.primary else null
+                                )
+                                .padding(12.dp)
                                 .testTag("payment_option_${method.name}"),
-                            shape = RoundedCornerShape(14.dp),
-                            color = if (isSelected) {
-                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
-                            } else {
-                                MaterialTheme.colorScheme.surface
-                            },
-                            border = BorderStroke(
-                                width = if (isSelected) 1.5.dp else 1.dp,
-                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
-                            )
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(
-                                modifier = Modifier.padding(12.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                            RadioButton(
+                                selected = isSelected,
+                                onClick = { selectedPayment = method }
+                            )
+                            LiquidGlassIconOrb(
+                                imageVector = icon,
+                                contentDescription = null,
+                                size = 36.dp,
+                                iconSize = 18.dp,
+                                elevated = isSelected
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(method.titleAr, style = MaterialTheme.typography.titleSmall)
+                                Text(
+                                    method.subtitleAr,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.85f),
+                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
                             ) {
-                                RadioButton(
-                                    selected = isSelected,
-                                    onClick = { selectedPayment = method }
+                                Text(
+                                    text = method.badgeAr,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                                 )
-                                Icon(
-                                    imageVector = icon,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                                Spacer(Modifier.width(10.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(method.titleAr, style = MaterialTheme.typography.titleSmall)
-                                    Text(
-                                        method.subtitleAr,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                Surface(
-                                    shape = RoundedCornerShape(8.dp),
-                                    color = MaterialTheme.colorScheme.secondaryContainer
-                                ) {
-                                    Text(
-                                        text = method.badgeAr,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                                    )
-                                }
                             }
                         }
                     }
@@ -501,7 +528,8 @@ fun CartCheckoutScreen(
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(14.dp)
+                                shape = RoundedCornerShape(14.dp),
+                                colors = glassFieldColors
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 OutlinedTextField(
@@ -510,7 +538,8 @@ fun CartCheckoutScreen(
                                     label = { Text("تاريخ الانتهاء MM/YY") },
                                     singleLine = true,
                                     modifier = Modifier.weight(1f),
-                                    shape = RoundedCornerShape(14.dp)
+                                    shape = RoundedCornerShape(14.dp),
+                                    colors = glassFieldColors
                                 )
                                 OutlinedTextField(
                                     value = cardCvv,
@@ -522,7 +551,8 @@ fun CartCheckoutScreen(
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                     singleLine = true,
                                     modifier = Modifier.weight(1f),
-                                    shape = RoundedCornerShape(14.dp)
+                                    shape = RoundedCornerShape(14.dp),
+                                    colors = glassFieldColors
                                 )
                             }
                         }
@@ -535,7 +565,8 @@ fun CartCheckoutScreen(
                         ) {
                             Surface(
                                 shape = RoundedCornerShape(12.dp),
-                                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f),
+                                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
+                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Text(
@@ -551,7 +582,8 @@ fun CartCheckoutScreen(
                                 label = { Text("رقم العملية / المرجع في بريدي موب") },
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(14.dp)
+                                shape = RoundedCornerShape(14.dp),
+                                colors = glassFieldColors
                             )
                         }
                     }
@@ -561,9 +593,10 @@ fun CartCheckoutScreen(
 
         // Summary & Submit
         item {
-            Card(
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
+            LiquidGlassCard(
+                shape = RoundedCornerShape(24.dp),
+                elevated = true,
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -686,11 +719,12 @@ private fun CartItemRow(
     item: CartItemUi,
     onIncrease: () -> Unit,
     onDecrease: () -> Unit,
-    onRemove: () -> Unit
+    onRemove: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    Card(
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+    LiquidGlassCard(
+        shape = RoundedCornerShape(20.dp),
+        modifier = modifier.fillMaxWidth()
     ) {
         Row(
             modifier = Modifier
@@ -725,11 +759,20 @@ private fun CartItemRow(
                 IconButton(onClick = onDecrease, modifier = Modifier.size(36.dp)) {
                     Icon(Icons.Default.Remove, contentDescription = "إنقاص")
                 }
-                Text(
-                    text = item.quantity.toString(),
-                    style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.padding(horizontal = 4.dp)
-                )
+                AnimatedContent(
+                    targetState = item.quantity,
+                    transitionSpec = {
+                        (slideInVertically { -it / 2 } + fadeIn()) togetherWith
+                            (slideOutVertically { it / 2 } + fadeOut())
+                    },
+                    label = "cartQtyAnim"
+                ) { qty ->
+                    Text(
+                        text = qty.toString(),
+                        style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier.padding(horizontal = 4.dp)
+                    )
+                }
                 IconButton(onClick = onIncrease, modifier = Modifier.size(36.dp)) {
                     Icon(Icons.Default.Add, contentDescription = "زيادة")
                 }

@@ -1,8 +1,7 @@
 package com.example.ui.screens
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -23,7 +22,6 @@ import androidx.compose.material.icons.filled.LocalShipping
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -38,12 +36,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.model.Wilaya
 import com.example.data.model.WilayaRegion
 import com.example.data.repository.CatalogDataSource
+import com.example.ui.theme.LiquidGlassIconOrb
+import com.example.ui.theme.LocalIsDarkTheme
+import com.example.ui.theme.liquidBouncyClick
+import com.example.ui.theme.liquidGlass
+import com.example.ui.theme.liquidGlassBorderlessFieldColors
+import com.example.ui.theme.liquidGlassFilterChipBorder
+import com.example.ui.theme.liquidGlassFilterChipColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -67,10 +73,18 @@ fun WilayaPickerSheet(
         }
     }
 
+    val isDark = LocalIsDarkTheme.current
+    val sheetGlassColor = if (isDark) {
+        Color(0xFF171E10).copy(alpha = 0.94f)
+    } else {
+        Color(0xFFF5F8EE).copy(alpha = 0.95f)
+    }
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface
+        containerColor = sheetGlassColor,
+        contentColor = MaterialTheme.colorScheme.onSurface
     ) {
         Column(
             modifier = Modifier
@@ -80,12 +94,14 @@ fun WilayaPickerSheet(
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Icon(
+                LiquidGlassIconOrb(
                     imageVector = Icons.Default.LocalShipping,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary
+                    size = 42.dp,
+                    iconSize = 20.dp,
+                    elevated = true
                 )
                 Column {
                     Text(
@@ -102,17 +118,24 @@ fun WilayaPickerSheet(
 
             Spacer(Modifier.height(12.dp))
 
-            OutlinedTextField(
-                value = query,
-                onValueChange = { query = it },
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .testTag("wilaya_search_input"),
-                placeholder = { Text("ابحث باسم الولاية أو الرقم (مثال: 16، 69، تيزي وزو)") },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                singleLine = true,
-                shape = RoundedCornerShape(14.dp)
-            )
+                    .liquidGlass(shape = RoundedCornerShape(16.dp))
+            ) {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("wilaya_search_input"),
+                    placeholder = { Text("ابحث باسم الولاية أو الرقم (مثال: 16، 69، تيزي وزو)") },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(16.dp),
+                    colors = liquidGlassBorderlessFieldColors()
+                )
+            }
 
             Spacer(Modifier.height(10.dp))
 
@@ -121,23 +144,23 @@ fun WilayaPickerSheet(
                 contentPadding = PaddingValues(vertical = 2.dp)
             ) {
                 item {
+                    val allSelected = selectedRegion == null
                     FilterChip(
-                        selected = selectedRegion == null,
+                        selected = allSelected,
                         onClick = { selectedRegion = null },
                         label = { Text("كل الولايات (69)") },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer
-                        )
+                        colors = liquidGlassFilterChipColors(),
+                        border = liquidGlassFilterChipBorder(allSelected)
                     )
                 }
                 items(WilayaRegion.entries) { region ->
+                    val regionSelected = selectedRegion == region
                     FilterChip(
-                        selected = selectedRegion == region,
-                        onClick = { selectedRegion = if (selectedRegion == region) null else region },
+                        selected = regionSelected,
+                        onClick = { selectedRegion = if (regionSelected) null else region },
                         label = { Text(region.labelAr) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer
-                        )
+                        colors = liquidGlassFilterChipColors(),
+                        border = liquidGlassFilterChipBorder(regionSelected)
                     )
                 }
             }
@@ -152,35 +175,23 @@ fun WilayaPickerSheet(
             ) {
                 items(filtered, key = { it.code }) { wilaya ->
                     val isSelected = wilaya.code == selectedWilayaCode
-                    Surface(
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable {
+                            .animateItem()
+                            .liquidBouncyClick {
                                 onWilayaSelected(wilaya)
                                 onDismiss()
                             }
+                            .liquidGlass(
+                                shape = RoundedCornerShape(16.dp),
+                                elevated = isSelected,
+                                accentTint = if (isSelected) MaterialTheme.colorScheme.primary else null
+                            )
+                            .padding(horizontal = 14.dp, vertical = 12.dp)
                             .testTag("wilaya_item_${wilaya.code}"),
-                        shape = RoundedCornerShape(14.dp),
-                        color = if (isSelected) {
-                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
-                        } else {
-                            MaterialTheme.colorScheme.surfaceContainerLow
-                        },
-                        border = BorderStroke(
-                            width = if (isSelected) 1.5.dp else 1.dp,
-                            color = if (isSelected) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.outlineVariant
-                            }
-                        )
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
                             Surface(
                                 shape = RoundedCornerShape(10.dp),
                                 color = MaterialTheme.colorScheme.primary,
@@ -223,14 +234,13 @@ fun WilayaPickerSheet(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            if (isSelected) {
-                                Spacer(Modifier.width(8.dp))
-                                Icon(
-                                    imageVector = Icons.Default.CheckCircle,
-                                    contentDescription = "محدد",
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                            }
+                        if (isSelected) {
+                            Spacer(Modifier.width(8.dp))
+                            Icon(
+                                imageVector = Icons.Default.CheckCircle,
+                                contentDescription = "محدد",
+                                tint = MaterialTheme.colorScheme.primary
+                            )
                         }
                     }
                 }

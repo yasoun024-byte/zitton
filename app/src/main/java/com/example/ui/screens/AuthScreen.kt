@@ -1,9 +1,16 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,14 +26,11 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
@@ -36,15 +40,12 @@ import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -58,13 +59,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -72,6 +71,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.repository.CatalogDataSource
+import com.example.ui.theme.LiquidGlassCard
+import com.example.ui.theme.LiquidGlassIconOrb
+import com.example.ui.theme.LiquidGlassThemeToggleButton
+import com.example.ui.theme.liquidBouncyClick
+import com.example.ui.theme.liquidGlass
+import com.example.ui.theme.liquidGlassTextFieldColors
 
 @Composable
 fun AuthScreen(
@@ -111,7 +116,7 @@ fun AuthScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(Color.Transparent)
     ) {
         Column(
             modifier = Modifier
@@ -124,7 +129,7 @@ fun AuthScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(260.dp)
+                    .height(256.dp)
             ) {
                 Image(
                     painter = painterResource(id = R.drawable.img_hero_grove_1796257938823),
@@ -138,31 +143,24 @@ fun AuthScreen(
                         .background(
                             Brush.verticalGradient(
                                 colors = listOf(
-                                    Color.Black.copy(alpha = 0.45f),
-                                    Color(0xFF1E2B0B).copy(alpha = 0.72f),
-                                    MaterialTheme.colorScheme.background
+                                    Color.Black.copy(alpha = 0.42f),
+                                    Color(0xFF1E2B0B).copy(alpha = 0.68f),
+                                    Color.Transparent
                                 )
                             )
                         )
                 )
 
                 // Dark mode button
-                IconButton(
-                    onClick = onToggleDarkMode,
+                LiquidGlassThemeToggleButton(
+                    isDarkMode = isDarkMode,
+                    onToggle = onToggleDarkMode,
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .statusBarsPadding()
                         .padding(12.dp)
-                        .clip(CircleShape)
-                        .background(Color.Black.copy(alpha = 0.35f))
                         .testTag("auth_dark_mode_toggle")
-                ) {
-                    Icon(
-                        imageVector = if (isDarkMode) Icons.Default.LightMode else Icons.Default.DarkMode,
-                        contentDescription = if (isDarkMode) "تفعيل الوضع النهاري" else "تفعيل الوضع الليلي",
-                        tint = Color.White
-                    )
-                }
+                )
 
                 Column(
                     modifier = Modifier
@@ -172,7 +170,8 @@ fun AuthScreen(
                 ) {
                     Surface(
                         shape = RoundedCornerShape(50.dp),
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.92f)
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.88f),
+                        contentColor = MaterialTheme.colorScheme.onPrimary
                     ) {
                         Text(
                             text = "توصيل لـ 69 ولاية • زيت زيتون جزائري أصيل",
@@ -190,7 +189,7 @@ fun AuthScreen(
                     Text(
                         text = "من معاصر القبائل وبجاية والواحات مباشرة إلى باب منزلك",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = Color.White.copy(alpha = 0.9f),
+                        color = Color.White.copy(alpha = 0.92f),
                         textAlign = TextAlign.Center
                     )
                 }
@@ -200,9 +199,16 @@ fun AuthScreen(
                 modifier = Modifier
                     .widthIn(max = 540.dp)
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 8.dp),
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
+                val segmentedColors = SegmentedButtonDefaults.colors(
+                    activeContainerColor = MaterialTheme.colorScheme.primary,
+                    activeContentColor = MaterialTheme.colorScheme.onPrimary,
+                    inactiveContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.56f),
+                    inactiveContentColor = MaterialTheme.colorScheme.onSurface,
+                    inactiveBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)
+                )
                 SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                     SegmentedButton(
                         selected = !isRegisterMode,
@@ -211,6 +217,7 @@ fun AuthScreen(
                             onClearError()
                         },
                         shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+                        colors = segmentedColors,
                         modifier = Modifier.testTag("tab_login")
                     ) {
                         Text("تسجيل الدخول")
@@ -222,6 +229,7 @@ fun AuthScreen(
                             onClearError()
                         },
                         shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                        colors = segmentedColors,
                         modifier = Modifier.testTag("tab_register")
                     ) {
                         Text("إنشاء حساب جديد")
@@ -230,105 +238,122 @@ fun AuthScreen(
 
                 Spacer(Modifier.height(16.dp))
 
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(22.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                    ),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                LiquidGlassCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .animateContentSize(
+                            animationSpec = spring(
+                                dampingRatio = Spring.DampingRatioNoBouncy,
+                                stiffness = Spring.StiffnessMediumLow
+                            )
+                        ),
+                    shape = RoundedCornerShape(26.dp),
+                    elevated = true
                 ) {
+                    val glassFieldColors = liquidGlassTextFieldColors()
                     Column(
                         modifier = Modifier.padding(20.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        if (isRegisterMode) {
-                            OutlinedTextField(
-                                value = fullName,
-                                onValueChange = { fullName = it; onClearError() },
-                                label = { Text("الاسم الكامل") },
-                                leadingIcon = { Icon(Icons.Default.Person, contentDescription = null) },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("register_name_input"),
-                                singleLine = true,
-                                shape = RoundedCornerShape(14.dp)
-                            )
-                            OutlinedTextField(
-                                value = phone,
-                                onValueChange = { phone = it; onClearError() },
-                                label = { Text("رقم الهاتف (مثال: 0550123456)") },
-                                leadingIcon = { Icon(Icons.Default.Phone, contentDescription = null) },
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("register_phone_input"),
-                                singleLine = true,
-                                shape = RoundedCornerShape(14.dp)
-                            )
-                            OutlinedTextField(
-                                value = email,
-                                onValueChange = { email = it; onClearError() },
-                                label = { Text("البريد الإلكتروني") },
-                                leadingIcon = { Icon(Icons.Default.Email, contentDescription = null) },
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("register_email_input"),
-                                singleLine = true,
-                                shape = RoundedCornerShape(14.dp)
-                            )
-                            Surface(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable { showWilayaSheet = true }
-                                    .testTag("register_wilaya_picker"),
-                                shape = RoundedCornerShape(14.dp),
-                                color = MaterialTheme.colorScheme.surfaceContainerHigh
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(14.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.LocationOn,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary
+                        AnimatedContent(
+                            targetState = isRegisterMode,
+                            transitionSpec = {
+                                fadeIn(tween(220)) togetherWith fadeOut(tween(160))
+                            },
+                            label = "authModeFields"
+                        ) { registerMode ->
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                if (registerMode) {
+                                    OutlinedTextField(
+                                        value = fullName,
+                                        onValueChange = { fullName = it; onClearError() },
+                                        label = { Text("الاسم الكامل") },
+                                        leadingIcon = { Icon(Icons.Default.Person, contentDescription = null) },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .testTag("register_name_input"),
+                                        singleLine = true,
+                                        shape = RoundedCornerShape(14.dp),
+                                        colors = glassFieldColors
                                     )
-                                    Spacer(Modifier.width(10.dp))
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = "الولاية (${selectedWilaya.code} - ${selectedWilaya.nameAr})",
-                                            style = MaterialTheme.typography.titleSmall
+                                    OutlinedTextField(
+                                        value = phone,
+                                        onValueChange = { phone = it; onClearError() },
+                                        label = { Text("رقم الهاتف (مثال: 0550123456)") },
+                                        leadingIcon = { Icon(Icons.Default.Phone, contentDescription = null) },
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .testTag("register_phone_input"),
+                                        singleLine = true,
+                                        shape = RoundedCornerShape(14.dp),
+                                        colors = glassFieldColors
+                                    )
+                                    OutlinedTextField(
+                                        value = email,
+                                        onValueChange = { email = it; onClearError() },
+                                        label = { Text("البريد الإلكتروني") },
+                                        leadingIcon = { Icon(Icons.Default.Email, contentDescription = null) },
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .testTag("register_email_input"),
+                                        singleLine = true,
+                                        shape = RoundedCornerShape(14.dp),
+                                        colors = glassFieldColors
+                                    )
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .liquidBouncyClick { showWilayaSheet = true }
+                                            .liquidGlass(shape = RoundedCornerShape(14.dp))
+                                            .padding(14.dp)
+                                            .testTag("register_wilaya_picker"),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        LiquidGlassIconOrb(
+                                            imageVector = Icons.Default.LocationOn,
+                                            contentDescription = null,
+                                            size = 38.dp,
+                                            iconSize = 18.dp
                                         )
-                                        Text(
-                                            text = "التوصيل: ${selectedWilaya.estimatedDays} • اضغط لتغيير الولاية",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
+                                        Spacer(Modifier.width(10.dp))
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = "الولاية (${selectedWilaya.code} - ${selectedWilaya.nameAr})",
+                                                style = MaterialTheme.typography.titleSmall
+                                            )
+                                            Text(
+                                                text = "التوصيل: ${selectedWilaya.estimatedDays} • اضغط لتغيير الولاية",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
                                     }
+                                    OutlinedTextField(
+                                        value = address,
+                                        onValueChange = { address = it },
+                                        label = { Text("العنوان التفصيلي (اختياري)") },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        singleLine = true,
+                                        shape = RoundedCornerShape(14.dp),
+                                        colors = glassFieldColors
+                                    )
+                                } else {
+                                    OutlinedTextField(
+                                        value = identifier,
+                                        onValueChange = { identifier = it; onClearError() },
+                                        label = { Text("البريد الإلكتروني أو رقم الهاتف") },
+                                        leadingIcon = { Icon(Icons.Default.Email, contentDescription = null) },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .testTag("login_identifier_input"),
+                                        singleLine = true,
+                                        shape = RoundedCornerShape(14.dp),
+                                        colors = glassFieldColors
+                                    )
                                 }
                             }
-                            OutlinedTextField(
-                                value = address,
-                                onValueChange = { address = it },
-                                label = { Text("العنوان التفصيلي (اختياري)") },
-                                modifier = Modifier.fillMaxWidth(),
-                                singleLine = true,
-                                shape = RoundedCornerShape(14.dp)
-                            )
-                        } else {
-                            OutlinedTextField(
-                                value = identifier,
-                                onValueChange = { identifier = it; onClearError() },
-                                label = { Text("البريد الإلكتروني أو رقم الهاتف") },
-                                leadingIcon = { Icon(Icons.Default.Email, contentDescription = null) },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("login_identifier_input"),
-                                singleLine = true,
-                                shape = RoundedCornerShape(14.dp)
-                            )
                         }
 
                         OutlinedTextField(
@@ -350,7 +375,8 @@ fun AuthScreen(
                                 .fillMaxWidth()
                                 .testTag("auth_password_input"),
                             singleLine = true,
-                            shape = RoundedCornerShape(14.dp)
+                            shape = RoundedCornerShape(14.dp),
+                            colors = glassFieldColors
                         )
 
                         AnimatedVisibility(visible = errorMessage != null) {
@@ -436,9 +462,9 @@ fun AuthScreen(
 
                 Spacer(Modifier.height(16.dp))
 
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
+                LiquidGlassCard(
+                    shape = RoundedCornerShape(18.dp),
+                    accentTint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -446,10 +472,11 @@ fun AuthScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Icon(
+                        LiquidGlassIconOrb(
                             imageVector = Icons.Default.VerifiedUser,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
+                            size = 38.dp,
+                            iconSize = 18.dp
                         )
                         Text(
                             text = "دفع إلكتروني آمن عبر البطاقة الذهبية، CIB، بريدي موب، أو عند الاستلام مع تتبع مباشر للشحنات.",

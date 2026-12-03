@@ -1,14 +1,21 @@
 package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,12 +43,9 @@ import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -52,6 +56,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -59,6 +65,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.local.OrderEntity
 import com.example.data.local.OrderEventEntity
 import com.example.data.model.OrderStatus
+import com.example.ui.theme.LiquidGlassCard
+import com.example.ui.theme.LiquidGlassIconOrb
 import kotlinx.coroutines.flow.Flow
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -74,87 +82,110 @@ fun OrdersTrackingScreen(
     onAdvanceStep: (Long) -> Unit,
     onBrowseStore: () -> Unit
 ) {
-    if (selectedOrderId != null) {
-        OrderLiveDetailScreen(
-            orderId = selectedOrderId,
-            observeOrder = observeOrder,
-            observeOrderEvents = observeOrderEvents,
-            onAdvanceStep = { onAdvanceStep(selectedOrderId) },
-            onBack = { onSelectOrder(null) }
-        )
-        return
-    }
-
-    if (orders.isEmpty()) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
-                .padding(32.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Icon(
-                imageVector = Icons.Default.LocalShipping,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(64.dp)
-            )
-            Spacer(Modifier.height(14.dp))
-            Text(
-                text = "لا توجد طلبات حالية بعد",
-                style = MaterialTheme.typography.headlineSmall
-            )
-            Spacer(Modifier.height(6.dp))
-            Text(
-                text = "عند إتمام طلبك، ستتمكن من تتبعه لحظة بلحظة عبر 69 ولاية هنا.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(Modifier.height(18.dp))
-            Button(onClick = onBrowseStore, shape = RoundedCornerShape(14.dp)) {
-                Text("تصفح المتجر")
+    AnimatedContent(
+        targetState = selectedOrderId,
+        transitionSpec = {
+            if (targetState != null) {
+                (fadeIn(tween(260)) + slideInHorizontally(tween(280)) { it / 6 }) togetherWith
+                    fadeOut(tween(180))
+            } else {
+                fadeIn(tween(240)) togetherWith
+                    (fadeOut(tween(200)) + slideOutHorizontally(tween(220)) { it / 6 })
             }
-        }
-        return
-    }
-
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        item {
-            Column {
-                Text(
-                    text = "تتبع الطلبات في الوقت الفعلي",
-                    style = MaterialTheme.typography.headlineMedium
+        },
+        label = "orderDetailTransition"
+    ) { activeOrderId ->
+        if (activeOrderId != null) {
+            OrderLiveDetailScreen(
+                orderId = activeOrderId,
+                observeOrder = observeOrder,
+                observeOrderEvents = observeOrderEvents,
+                onAdvanceStep = { onAdvanceStep(activeOrderId) },
+                onBack = { onSelectOrder(null) }
+            )
+        } else if (orders.isEmpty()) {
+            val floatTransition = rememberInfiniteTransition(label = "emptyOrdersFloat")
+            val floatOffsetY by floatTransition.animateFloat(
+                initialValue = -6f,
+                targetValue = 6f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(2200),
+                    repeatMode = RepeatMode.Reverse
+                ),
+                label = "emptyOrdersOffsetY"
+            )
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Transparent)
+                    .padding(32.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                LiquidGlassIconOrb(
+                    imageVector = Icons.Default.LocalShipping,
+                    contentDescription = null,
+                    size = 96.dp,
+                    iconSize = 46.dp,
+                    shape = RoundedCornerShape(28.dp),
+                    elevated = true,
+                    modifier = Modifier.graphicsLayer { translationY = floatOffsetY }
                 )
+                Spacer(Modifier.height(14.dp))
                 Text(
-                    text = "تحديثات مباشرة لمسار شحناتك نحو ولايتك",
-                    style = MaterialTheme.typography.bodySmall,
+                    text = "لا توجد طلبات حالية بعد",
+                    style = MaterialTheme.typography.headlineSmall
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = "عند إتمام طلبك، ستتمكن من تتبعه لحظة بلحظة عبر 69 ولاية هنا.",
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                Spacer(Modifier.height(18.dp))
+                Button(onClick = onBrowseStore, shape = RoundedCornerShape(14.dp)) {
+                    Text("تصفح المتجر")
+                }
             }
-        }
-
-        items(orders, key = { it.id }) { order ->
-            val status = OrderStatus.fromNameSafe(order.status)
-            val progress = (status.stepIndex + 1) / OrderStatus.entries.size.toFloat()
-
-            Card(
+        } else {
+            LazyColumn(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onSelectOrder(order.id) }
-                    .testTag("order_card_${order.trackingCode}"),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                ),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                    .fillMaxSize()
+                    .background(Color.Transparent),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                item {
+                    Column {
+                        Text(
+                            text = "تتبع الطلبات في الوقت الفعلي",
+                            style = MaterialTheme.typography.headlineMedium
+                        )
+                        Text(
+                            text = "تحديثات مباشرة لمسار شحناتك نحو ولايتك",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+
+                items(orders, key = { it.id }) { order ->
+                    val status = OrderStatus.fromNameSafe(order.status)
+                    val targetProgress = (status.stepIndex + 1) / OrderStatus.entries.size.toFloat()
+                    val animatedProgress by animateFloatAsState(
+                        targetValue = targetProgress,
+                        animationSpec = tween(550),
+                        label = "orderListProgress"
+                    )
+
+                    LiquidGlassCard(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .animateItem()
+                            .testTag("order_card_${order.trackingCode}"),
+                        shape = RoundedCornerShape(22.dp),
+                        onClick = { onSelectOrder(order.id) }
+                    ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -181,6 +212,11 @@ fun OrdersTrackingScreen(
                                 MaterialTheme.colorScheme.primaryContainer
                             } else {
                                 MaterialTheme.colorScheme.secondaryContainer
+                            },
+                            contentColor = if (status == OrderStatus.DELIVERED) {
+                                MaterialTheme.colorScheme.onPrimaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.onSecondaryContainer
                             }
                         ) {
                             Text(
@@ -199,7 +235,7 @@ fun OrdersTrackingScreen(
                     )
 
                     LinearProgressIndicator(
-                        progress = { progress },
+                        progress = { animatedProgress },
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(8.dp)
@@ -232,7 +268,9 @@ fun OrdersTrackingScreen(
                     )
                 }
             }
+            }
         }
+    }
     }
 }
 
@@ -252,26 +290,34 @@ private fun OrderLiveDetailScreen(
 
     val currentOrder = order ?: return
     val status = OrderStatus.fromNameSafe(currentOrder.status)
-    val progress = (status.stepIndex + 1) / OrderStatus.entries.size.toFloat()
+    val targetProgress = (status.stepIndex + 1) / OrderStatus.entries.size.toFloat()
+    val animatedProgress by animateFloatAsState(
+        targetValue = targetProgress,
+        animationSpec = tween(600),
+        label = "detailProgress"
+    )
 
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .background(Color.Transparent),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                IconButton(
+                LiquidGlassIconOrb(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = "رجوع",
+                    size = 44.dp,
+                    iconSize = 20.dp,
+                    elevated = true,
                     onClick = onBack,
                     modifier = Modifier.testTag("tracking_back_button")
-                ) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "رجوع")
-                }
+                )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "طلب رقم ${currentOrder.trackingCode}",
@@ -289,11 +335,11 @@ private fun OrderLiveDetailScreen(
 
         // Live Radar Banner
         item {
-            Card(
-                shape = RoundedCornerShape(22.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
-                )
+            LiquidGlassCard(
+                shape = RoundedCornerShape(24.dp),
+                elevated = true,
+                accentTint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -336,7 +382,7 @@ private fun OrderLiveDetailScreen(
                     }
 
                     LinearProgressIndicator(
-                        progress = { progress },
+                        progress = { animatedProgress },
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(10.dp)
@@ -362,9 +408,9 @@ private fun OrderLiveDetailScreen(
 
         // 6-Stage Stepper
         item {
-            Card(
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+            LiquidGlassCard(
+                shape = RoundedCornerShape(22.dp),
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -374,6 +420,11 @@ private fun OrderLiveDetailScreen(
                     OrderStatus.entries.forEach { step ->
                         val reached = step.stepIndex <= status.stepIndex
                         val isCurrent = step == status
+                        val iconScale by animateFloatAsState(
+                            targetValue = if (isCurrent) 1.15f else if (reached) 1.04f else 0.94f,
+                            animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+                            label = "stepScale"
+                        )
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -382,7 +433,12 @@ private fun OrderLiveDetailScreen(
                                 imageVector = if (reached) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
                                 contentDescription = null,
                                 tint = if (reached) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
-                                modifier = Modifier.size(22.dp)
+                                modifier = Modifier
+                                    .size(22.dp)
+                                    .graphicsLayer {
+                                        scaleX = iconScale
+                                        scaleY = iconScale
+                                    }
                             )
                             Text(
                                 text = step.titleAr,
@@ -398,24 +454,30 @@ private fun OrderLiveDetailScreen(
 
         // Courier & Payment Details
         item {
-            Card(
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+            LiquidGlassCard(
+                shape = RoundedCornerShape(22.dp),
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.PersonPinCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                        Spacer(Modifier.width(8.dp))
+                        LiquidGlassIconOrb(
+                            imageVector = Icons.Default.PersonPinCircle,
+                            contentDescription = null,
+                            size = 40.dp,
+                            iconSize = 20.dp
+                        )
+                        Spacer(Modifier.width(10.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text("الموزع المكلف: ${currentOrder.courierName}", style = MaterialTheme.typography.titleSmall)
                             Text(currentOrder.deliveryType, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         Surface(
                             shape = RoundedCornerShape(10.dp),
-                            color = MaterialTheme.colorScheme.secondaryContainer
+                            color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.85f),
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
@@ -451,10 +513,11 @@ private fun OrderLiveDetailScreen(
         }
 
         items(events, key = { it.id }) { event ->
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                modifier = Modifier.fillMaxWidth()
+            LiquidGlassCard(
+                shape = RoundedCornerShape(18.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .animateItem()
             ) {
                 Column(
                     modifier = Modifier.padding(14.dp),

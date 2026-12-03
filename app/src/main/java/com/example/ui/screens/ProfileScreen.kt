@@ -1,8 +1,16 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -16,25 +24,21 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.AddShoppingCart
 import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -45,12 +49,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.example.data.model.Product
 import com.example.data.repository.CatalogDataSource
+import com.example.ui.theme.LiquidGlassCard
+import com.example.ui.theme.LiquidGlassIconOrb
+import com.example.ui.theme.liquidBouncyClick
+import com.example.ui.theme.liquidGlass
+import com.example.ui.theme.liquidGlassTextFieldColors
 import com.example.ui.viewmodel.AppUiState
 
 @Composable
@@ -72,19 +82,21 @@ fun ProfileScreen(
         CatalogDataSource.products.filter { it.id in uiState.favoriteIds }
     }
 
+    val glassFieldColors = liquidGlassTextFieldColors()
+
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .background(Color.Transparent),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
-            Card(
-                shape = RoundedCornerShape(22.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
-                )
+            LiquidGlassCard(
+                shape = RoundedCornerShape(24.dp),
+                elevated = true,
+                accentTint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
                     modifier = Modifier
@@ -93,23 +105,13 @@ fun ProfileScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(58.dp)
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Person,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimary,
-                                modifier = Modifier.size(30.dp)
-                            )
-                        }
-                    }
+                    LiquidGlassIconOrb(
+                        imageVector = Icons.Default.Person,
+                        contentDescription = null,
+                        size = 60.dp,
+                        iconSize = 30.dp,
+                        elevated = true
+                    )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(user.fullName, style = MaterialTheme.typography.titleLarge)
                         Text(
@@ -129,9 +131,9 @@ fun ProfileScreen(
 
         // Dark Mode Switch Card
         item {
-            Card(
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+            LiquidGlassCard(
+                shape = RoundedCornerShape(20.dp),
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
                     modifier = Modifier
@@ -139,16 +141,29 @@ fun ProfileScreen(
                         .padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.DarkMode,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary
-                    )
+                    AnimatedContent(
+                        targetState = uiState.isDarkMode,
+                        transitionSpec = {
+                            (fadeIn(tween(240)) + scaleIn(
+                                initialScale = 0.6f,
+                                animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy)
+                            )) togetherWith (fadeOut(tween(180)) + scaleOut(targetScale = 0.6f))
+                        },
+                        label = "profileThemeIcon"
+                    ) { dark ->
+                        LiquidGlassIconOrb(
+                            imageVector = if (dark) Icons.Default.DarkMode else Icons.Default.LightMode,
+                            contentDescription = null,
+                            size = 42.dp,
+                            iconSize = 20.dp,
+                            elevated = true
+                        )
+                    }
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text("الوضع الليلي (Dark Mode)", style = MaterialTheme.typography.titleMedium)
                         Text(
-                            text = if (uiState.isDarkMode) "مفعّل — مظهر زيتوني ليلي مريح للعين" else "غير مفعّل — مظهر نهاري دافئ",
+                            text = if (uiState.isDarkMode) "مفعّل — مظهر زجاجي ليلي مريح للعين" else "غير مفعّل — مظهر زجاجي نهاري شفاف",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -164,9 +179,9 @@ fun ProfileScreen(
 
         // Edit Profile & Default Wilaya
         item {
-            Card(
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+            LiquidGlassCard(
+                shape = RoundedCornerShape(22.dp),
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -179,7 +194,8 @@ fun ProfileScreen(
                         label = { Text("الاسم الكامل") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp)
+                        shape = RoundedCornerShape(14.dp),
+                        colors = glassFieldColors
                     )
                     OutlinedTextField(
                         value = phone,
@@ -187,25 +203,27 @@ fun ProfileScreen(
                         label = { Text("رقم الهاتف") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp)
+                        shape = RoundedCornerShape(14.dp),
+                        colors = glassFieldColors
                     )
-                    Surface(
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { onOpenWilayaPicker() },
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh
+                            .liquidBouncyClick { onOpenWilayaPicker() }
+                            .liquidGlass(shape = RoundedCornerShape(16.dp))
+                            .padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
-                            modifier = Modifier.padding(14.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(Icons.Default.LocationOn, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                            Spacer(Modifier.width(10.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text("الولاية الافتراضية: ${selectedWilaya.code} - ${selectedWilaya.nameAr}", style = MaterialTheme.typography.titleSmall)
-                                Text("اضغط لاختيار ولاية من بين 69 ولاية", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
+                        LiquidGlassIconOrb(
+                            imageVector = Icons.Default.LocationOn,
+                            contentDescription = null,
+                            size = 38.dp,
+                            iconSize = 18.dp
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("الولاية الافتراضية: ${selectedWilaya.code} - ${selectedWilaya.nameAr}", style = MaterialTheme.typography.titleSmall)
+                            Text("اضغط لاختيار ولاية من بين 69 ولاية", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                     OutlinedTextField(
@@ -214,7 +232,8 @@ fun ProfileScreen(
                         label = { Text("العنوان الافتراضي") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp)
+                        shape = RoundedCornerShape(14.dp),
+                        colors = glassFieldColors
                     )
                     Button(
                         onClick = { onUpdateProfile(fullName, phone, selectedWilaya.code, address) },
@@ -237,10 +256,11 @@ fun ProfileScreen(
                 Text("المنتجات المفضلة (${favorites.size})", style = MaterialTheme.typography.titleMedium)
             }
             items(favorites, key = { it.id }) { prod ->
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    modifier = Modifier.fillMaxWidth()
+                LiquidGlassCard(
+                    shape = RoundedCornerShape(18.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .animateItem()
                 ) {
                     Row(
                         modifier = Modifier.padding(12.dp),
@@ -259,9 +279,14 @@ fun ProfileScreen(
                             Text(prod.nameAr, style = MaterialTheme.typography.titleSmall)
                             Text("${prod.priceDzd} د.ج", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                         }
-                        IconButton(onClick = { onAddToCart(prod) }) {
-                            Icon(Icons.Default.AddShoppingCart, contentDescription = "أضف للسلة", tint = MaterialTheme.colorScheme.primary)
-                        }
+                        LiquidGlassIconOrb(
+                            imageVector = Icons.Default.AddShoppingCart,
+                            contentDescription = "أضف للسلة",
+                            size = 42.dp,
+                            iconSize = 18.dp,
+                            elevated = true,
+                            onClick = { onAddToCart(prod) }
+                        )
                     }
                 }
             }
