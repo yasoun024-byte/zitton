@@ -1,0 +1,509 @@
+package com.example.ui.screens
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.LocalShipping
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.PersonPinCircle
+import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.RadioButtonUnchecked
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Verified
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.data.local.OrderEntity
+import com.example.data.local.OrderEventEntity
+import com.example.data.model.OrderStatus
+import kotlinx.coroutines.flow.Flow
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+@Composable
+fun OrdersTrackingScreen(
+    orders: List<OrderEntity>,
+    selectedOrderId: Long?,
+    onSelectOrder: (Long?) -> Unit,
+    observeOrder: (Long) -> Flow<OrderEntity?>,
+    observeOrderEvents: (Long) -> Flow<List<OrderEventEntity>>,
+    onAdvanceStep: (Long) -> Unit,
+    onBrowseStore: () -> Unit
+) {
+    if (selectedOrderId != null) {
+        OrderLiveDetailScreen(
+            orderId = selectedOrderId,
+            observeOrder = observeOrder,
+            observeOrderEvents = observeOrderEvents,
+            onAdvanceStep = { onAdvanceStep(selectedOrderId) },
+            onBack = { onSelectOrder(null) }
+        )
+        return
+    }
+
+    if (orders.isEmpty()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .padding(32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Icon(
+                imageVector = Icons.Default.LocalShipping,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(64.dp)
+            )
+            Spacer(Modifier.height(14.dp))
+            Text(
+                text = "لا توجد طلبات حالية بعد",
+                style = MaterialTheme.typography.headlineSmall
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = "عند إتمام طلبك، ستتمكن من تتبعه لحظة بلحظة عبر 69 ولاية هنا.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(18.dp))
+            Button(onClick = onBrowseStore, shape = RoundedCornerShape(14.dp)) {
+                Text("تصفح المتجر")
+            }
+        }
+        return
+    }
+
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item {
+            Column {
+                Text(
+                    text = "تتبع الطلبات في الوقت الفعلي",
+                    style = MaterialTheme.typography.headlineMedium
+                )
+                Text(
+                    text = "تحديثات مباشرة لمسار شحناتك نحو ولايتك",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        items(orders, key = { it.id }) { order ->
+            val status = OrderStatus.fromNameSafe(order.status)
+            val progress = (status.stepIndex + 1) / OrderStatus.entries.size.toFloat()
+
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onSelectOrder(order.id) }
+                    .testTag("order_card_${order.trackingCode}"),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                ),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            LivePulseDot(isActive = status != OrderStatus.DELIVERED)
+                            Text(
+                                text = order.trackingCode,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(50.dp),
+                            color = if (status == OrderStatus.DELIVERED) {
+                                MaterialTheme.colorScheme.primaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.secondaryContainer
+                            }
+                        ) {
+                            Text(
+                                text = status.shortLabelAr,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
+
+                    Text(
+                        text = order.itemsSummary,
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 2
+                    )
+
+                    LinearProgressIndicator(
+                        progress = { progress },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(8.dp)
+                            .clip(RoundedCornerShape(50.dp))
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "إلى: ${order.wilayaCode} - ${order.wilayaName} • ${order.currentHub}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(
+                            text = "${order.totalDzd} د.ج",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+
+                    Text(
+                        text = "اضغط لعرض الخريطة الزمنية والتتبع المباشر ←",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun OrderLiveDetailScreen(
+    orderId: Long,
+    observeOrder: (Long) -> Flow<OrderEntity?>,
+    observeOrderEvents: (Long) -> Flow<List<OrderEventEntity>>,
+    onAdvanceStep: () -> Unit,
+    onBack: () -> Unit
+) {
+    BackHandler { onBack() }
+
+    val order by observeOrder(orderId).collectAsStateWithLifecycle(initialValue = null)
+    val events by observeOrderEvents(orderId).collectAsStateWithLifecycle(initialValue = emptyList())
+    val timeFormatter = SimpleDateFormat("HH:mm • dd MMM", Locale("ar", "DZ"))
+
+    val currentOrder = order ?: return
+    val status = OrderStatus.fromNameSafe(currentOrder.status)
+    val progress = (status.stepIndex + 1) / OrderStatus.entries.size.toFloat()
+
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        item {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                IconButton(
+                    onClick = onBack,
+                    modifier = Modifier.testTag("tracking_back_button")
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "رجوع")
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "طلب رقم ${currentOrder.trackingCode}",
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                    Text(
+                        text = "وجهة التسليم: ولاية ${currentOrder.wilayaCode} - ${currentOrder.wilayaName}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                LivePulseDot(isActive = status != OrderStatus.DELIVERED)
+            }
+        }
+
+        // Live Radar Banner
+        item {
+            Card(
+                shape = RoundedCornerShape(22.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                )
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = if (status == OrderStatus.DELIVERED) "تم تسليم الطلب بنجاح" else "تتبع مباشر في الوقت الفعلي",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "الوصول: ${currentOrder.estimatedArrival}",
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                    }
+
+                    Text(
+                        text = status.titleAr,
+                        style = MaterialTheme.typography.headlineSmall
+                    )
+
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Default.LocationOn,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = "الموقع الحالي: ${currentOrder.currentHub}",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+
+                    LinearProgressIndicator(
+                        progress = { progress },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(10.dp)
+                            .clip(RoundedCornerShape(50.dp))
+                    )
+
+                    if (status != OrderStatus.DELIVERED) {
+                        FilledTonalButton(
+                            onClick = onAdvanceStep,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("simulate_live_step_button"),
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
+                            Icon(Icons.Default.Refresh, contentDescription = null)
+                            Spacer(Modifier.width(8.dp))
+                            Text("تحديث مسار الشحنة الآن (المرحلة التالية)")
+                        }
+                    }
+                }
+            }
+        }
+
+        // 6-Stage Stepper
+        item {
+            Card(
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text("مراحل التوصيل", style = MaterialTheme.typography.titleMedium)
+                    OrderStatus.entries.forEach { step ->
+                        val reached = step.stepIndex <= status.stepIndex
+                        val isCurrent = step == status
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (reached) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
+                                contentDescription = null,
+                                tint = if (reached) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                                modifier = Modifier.size(22.dp)
+                            )
+                            Text(
+                                text = step.titleAr,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
+                                color = if (reached) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Courier & Payment Details
+        item {
+            Card(
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.PersonPinCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Spacer(Modifier.width(8.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("الموزع المكلف: ${currentOrder.courierName}", style = MaterialTheme.typography.titleSmall)
+                            Text(currentOrder.deliveryType, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = MaterialTheme.colorScheme.secondaryContainer
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(Icons.Default.Phone, contentDescription = null, modifier = Modifier.size(14.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text(currentOrder.courierPhone, style = MaterialTheme.typography.labelSmall)
+                            }
+                        }
+                    }
+                    HorizontalDivider()
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Verified, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = "وسيلة الدفع: ${currentOrder.paymentSummary}",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                    Text(
+                        text = "المبلغ الإجمالي: ${currentOrder.totalDzd} د.ج (شامل التوصيل ${currentOrder.deliveryFeeDzd} د.ج)",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+        }
+
+        // Chronological Events
+        item {
+            Text("سجل التحديثات المباشرة", style = MaterialTheme.typography.titleMedium)
+        }
+
+        items(events, key = { it.id }) { event ->
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = event.titleAr,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            text = timeFormatter.format(Date(event.timestamp)),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Text(event.descriptionAr, style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        text = "المحطة: ${event.locationAr}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LivePulseDot(isActive: Boolean) {
+    val transition = rememberInfiniteTransition(label = "livePulse")
+    val alpha by transition.animateFloat(
+        initialValue = 1f,
+        targetValue = if (isActive) 0.25f else 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(850),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "pulseAlpha"
+    )
+    Box(
+        modifier = Modifier
+            .size(11.dp)
+            .alpha(alpha)
+            .clip(CircleShape)
+            .background(if (isActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline)
+    )
+}
