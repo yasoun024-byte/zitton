@@ -2,6 +2,8 @@ package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -87,12 +89,16 @@ fun ArticlesScreen(
     AnimatedContent(
         targetState = openArticle,
         transitionSpec = {
+            val slideSpring = spring<androidx.compose.ui.unit.IntOffset>(
+                dampingRatio = Spring.DampingRatioNoBouncy,
+                stiffness = Spring.StiffnessMedium
+            )
             if (targetState != null) {
-                (fadeIn(tween(260)) + slideInHorizontally(tween(280)) { it / 6 }) togetherWith
-                    fadeOut(tween(180))
+                (fadeIn(tween(180)) + slideInHorizontally(slideSpring) { it / 8 }) togetherWith
+                    fadeOut(tween(140))
             } else {
-                fadeIn(tween(240)) togetherWith
-                    (fadeOut(tween(200)) + slideOutHorizontally(tween(220)) { it / 6 })
+                fadeIn(tween(180)) togetherWith
+                    (fadeOut(tween(150)) + slideOutHorizontally(slideSpring) { it / 8 })
             }
         },
         label = "articleReaderTransition"
@@ -104,7 +110,9 @@ fun ArticlesScreen(
                 onAddRelatedProduct = onAddProductToCart
             )
         } else {
-            val articles = uiState.filteredArticles
+            val articles = remember(uiState.articles, uiState.selectedArticleCategory, uiState.articleSearchQuery) {
+                uiState.filteredArticles
+            }
 
             LazyColumn(
                 modifier = Modifier
@@ -256,7 +264,7 @@ fun ArticlesScreen(
                         }
                     }
 
-                    items(articles.drop(1), key = { it.id }) { article ->
+                    items(articles.drop(1), key = { it.id }, contentType = { "article_card" }) { article ->
                         LiquidGlassCard(
                             modifier = Modifier
                                 .fillMaxWidth()

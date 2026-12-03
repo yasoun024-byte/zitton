@@ -15,7 +15,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -26,6 +25,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -49,11 +49,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
@@ -68,7 +70,7 @@ fun LiquidGlassBackdrop(
 ) {
     val isDark = LocalIsDarkTheme.current
     val transition = rememberInfiniteTransition(label = "liquidAmbient")
-    val drift by transition.animateFloat(
+    val driftState = transition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
@@ -80,22 +82,22 @@ fun LiquidGlassBackdrop(
 
     val baseBg by animateColorAsState(
         targetValue = if (isDark) Color(0xFF0A0F06) else Color(0xFFF3F6EC),
-        animationSpec = tween(480),
+        animationSpec = tween(420),
         label = "glassBaseBg"
     )
     val oliveOrb by animateColorAsState(
         targetValue = if (isDark) Color(0xFF4F7218).copy(alpha = 0.44f) else Color(0xFF9EBC56).copy(alpha = 0.34f),
-        animationSpec = tween(480),
+        animationSpec = tween(420),
         label = "glassOliveOrb"
     )
     val goldOrb by animateColorAsState(
         targetValue = if (isDark) Color(0xFFC29522).copy(alpha = 0.28f) else Color(0xFFE7C766).copy(alpha = 0.36f),
-        animationSpec = tween(480),
+        animationSpec = tween(420),
         label = "glassGoldOrb"
     )
     val mistOrb by animateColorAsState(
         targetValue = if (isDark) Color(0xFF2B4620).copy(alpha = 0.36f) else Color(0xFFD0E3B2).copy(alpha = 0.45f),
-        animationSpec = tween(480),
+        animationSpec = tween(420),
         label = "glassMistOrb"
     )
 
@@ -104,40 +106,44 @@ fun LiquidGlassBackdrop(
             .fillMaxSize()
             .background(baseBg)
     ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val w = size.width
-            val h = size.height
-
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(oliveOrb, Color.Transparent),
-                    center = Offset(w * (0.18f + 0.12f * drift), h * (0.14f + 0.05f * drift)),
-                    radius = w * 0.78f
-                ),
-                radius = w * 0.78f,
-                center = Offset(w * (0.18f + 0.12f * drift), h * (0.14f + 0.05f * drift))
-            )
-
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(goldOrb, Color.Transparent),
-                    center = Offset(w * (0.85f - 0.10f * drift), h * (0.36f + 0.08f * drift)),
-                    radius = w * 0.72f
-                ),
-                radius = w * 0.72f,
-                center = Offset(w * (0.85f - 0.10f * drift), h * (0.36f + 0.08f * drift))
-            )
-
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(mistOrb, Color.Transparent),
-                    center = Offset(w * (0.32f + 0.14f * drift), h * (0.82f - 0.06f * drift)),
-                    radius = w * 0.82f
-                ),
-                radius = w * 0.82f,
-                center = Offset(w * (0.32f + 0.14f * drift), h * (0.82f - 0.06f * drift))
-            )
-        }
+        Spacer(
+            modifier = Modifier
+                .fillMaxSize()
+                .drawWithCache {
+                    val w = size.width
+                    val h = size.height
+                    val r1 = (w * 0.78f).coerceAtLeast(1f)
+                    val r2 = (w * 0.72f).coerceAtLeast(1f)
+                    val r3 = (w * 0.82f).coerceAtLeast(1f)
+                    val oliveBrush = Brush.radialGradient(
+                        colors = listOf(oliveOrb, Color.Transparent),
+                        center = Offset.Zero,
+                        radius = r1
+                    )
+                    val goldBrush = Brush.radialGradient(
+                        colors = listOf(goldOrb, Color.Transparent),
+                        center = Offset.Zero,
+                        radius = r2
+                    )
+                    val mistBrush = Brush.radialGradient(
+                        colors = listOf(mistOrb, Color.Transparent),
+                        center = Offset.Zero,
+                        radius = r3
+                    )
+                    onDrawBehind {
+                        val d = driftState.value
+                        withTransform({ translate(w * (0.18f + 0.12f * d), h * (0.14f + 0.05f * d)) }) {
+                            drawCircle(brush = oliveBrush, radius = r1, center = Offset.Zero)
+                        }
+                        withTransform({ translate(w * (0.85f - 0.10f * d), h * (0.36f + 0.08f * d)) }) {
+                            drawCircle(brush = goldBrush, radius = r2, center = Offset.Zero)
+                        }
+                        withTransform({ translate(w * (0.32f + 0.14f * d), h * (0.82f - 0.06f * d)) }) {
+                            drawCircle(brush = mistBrush, radius = r3, center = Offset.Zero)
+                        }
+                    }
+                }
+        )
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
             content()
         }
@@ -152,48 +158,53 @@ fun Modifier.liquidGlass(
 ): Modifier {
     val isDark = LocalIsDarkTheme.current
 
-    val topTarget = if (isDark) {
-        (accentTint ?: Color(0xFF28341D)).copy(alpha = if (elevated) 0.72f else 0.56f)
-    } else {
-        (accentTint ?: Color.White).copy(alpha = if (elevated) 0.82f else 0.68f)
-    }
-    val bottomTarget = if (isDark) {
-        Color(0xFF131A0D).copy(alpha = if (elevated) 0.78f else 0.62f)
-    } else {
-        Color(0xFFF6F8EE).copy(alpha = if (elevated) 0.70f else 0.52f)
+    val fillBrush = remember(isDark, elevated, accentTint) {
+        val top = if (isDark) {
+            (accentTint ?: Color(0xFF28341D)).copy(alpha = if (elevated) 0.74f else 0.58f)
+        } else {
+            (accentTint ?: Color.White).copy(alpha = if (elevated) 0.84f else 0.70f)
+        }
+        val bottom = if (isDark) {
+            Color(0xFF131A0D).copy(alpha = if (elevated) 0.80f else 0.64f)
+        } else {
+            Color(0xFFF6F8EE).copy(alpha = if (elevated) 0.72f else 0.54f)
+        }
+        Brush.verticalGradient(listOf(top, bottom))
     }
 
-    val topColor by animateColorAsState(topTarget, animationSpec = tween(260), label = "glassTop")
-    val bottomColor by animateColorAsState(bottomTarget, animationSpec = tween(260), label = "glassBottom")
-    val fillBrush = Brush.verticalGradient(listOf(topColor, bottomColor))
-
-    val borderBrush = if (isDark) {
-        Brush.linearGradient(
-            colors = listOf(
-                Color.White.copy(alpha = 0.30f),
-                Color(0xFFB5CE6A).copy(alpha = 0.20f),
-                Color.White.copy(alpha = 0.06f)
+    val borderBrush = remember(isDark) {
+        if (isDark) {
+            Brush.linearGradient(
+                colors = listOf(
+                    Color.White.copy(alpha = 0.30f),
+                    Color(0xFFB5CE6A).copy(alpha = 0.20f),
+                    Color.White.copy(alpha = 0.06f)
+                )
             )
-        )
-    } else {
-        Brush.linearGradient(
-            colors = listOf(
-                Color.White.copy(alpha = 0.94f),
-                Color(0xFF92AB55).copy(alpha = 0.28f),
-                Color.White.copy(alpha = 0.48f)
+        } else {
+            Brush.linearGradient(
+                colors = listOf(
+                    Color.White.copy(alpha = 0.94f),
+                    Color(0xFF92AB55).copy(alpha = 0.28f),
+                    Color.White.copy(alpha = 0.48f)
+                )
             )
-        )
+        }
     }
 
-    val shadowColor = if (isDark) Color.Black.copy(alpha = 0.55f) else Color(0xFF4A5D23).copy(alpha = 0.16f)
-
-    return this
-        .shadow(
-            elevation = if (elevated) 14.dp else 6.dp,
+    val withShadow = if (elevated) {
+        val shadowColor = if (isDark) Color.Black.copy(alpha = 0.50f) else Color(0xFF4A5D23).copy(alpha = 0.14f)
+        this.shadow(
+            elevation = 10.dp,
             shape = shape,
             ambientColor = shadowColor,
             spotColor = shadowColor
         )
+    } else {
+        this
+    }
+
+    return withShadow
         .clip(shape)
         .background(brush = fillBrush, shape = shape)
         .border(width = 1.dp, brush = borderBrush, shape = shape)
@@ -210,7 +221,7 @@ fun Modifier.liquidBouncyClick(
     val scale by animateFloatAsState(
         targetValue = if (isPressed) pressedScale else 1f,
         animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
+            dampingRatio = 0.72f,
             stiffness = Spring.StiffnessMedium
         ),
         label = "liquidBouncyScale"
@@ -318,26 +329,30 @@ fun LiquidGlassIconOrb(
     onClick: (() -> Unit)? = null
 ) {
     val isDark = LocalIsDarkTheme.current
-    val orbBrush = Brush.linearGradient(
-        colors = if (isDark) {
-            listOf(
-                (accentTint ?: Color(0xFF4F7218)).copy(alpha = 0.34f),
-                Color(0xFF1A2411).copy(alpha = 0.72f)
-            )
-        } else {
-            listOf(
-                Color.White.copy(alpha = 0.92f),
-                (accentTint ?: Color(0xFF9EBC56)).copy(alpha = 0.24f)
-            )
-        }
-    )
-    val rimBrush = Brush.linearGradient(
-        colors = if (isDark) {
-            listOf(Color.White.copy(alpha = 0.38f), Color.White.copy(alpha = 0.08f))
-        } else {
-            listOf(Color.White.copy(alpha = 0.96f), Color(0xFF8CA64E).copy(alpha = 0.30f))
-        }
-    )
+    val orbBrush = remember(isDark, accentTint) {
+        Brush.linearGradient(
+            colors = if (isDark) {
+                listOf(
+                    (accentTint ?: Color(0xFF4F7218)).copy(alpha = 0.34f),
+                    Color(0xFF1A2411).copy(alpha = 0.72f)
+                )
+            } else {
+                listOf(
+                    Color.White.copy(alpha = 0.92f),
+                    (accentTint ?: Color(0xFF9EBC56)).copy(alpha = 0.24f)
+                )
+            }
+        )
+    }
+    val rimBrush = remember(isDark) {
+        Brush.linearGradient(
+            colors = if (isDark) {
+                listOf(Color.White.copy(alpha = 0.38f), Color.White.copy(alpha = 0.08f))
+            } else {
+                listOf(Color.White.copy(alpha = 0.96f), Color(0xFF8CA64E).copy(alpha = 0.30f))
+            }
+        )
+    }
 
     val boxModifier = modifier
         .let { if (onClick != null) it.minimumInteractiveComponentSize() else it }

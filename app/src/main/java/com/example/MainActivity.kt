@@ -1,5 +1,6 @@
 package com.example
 
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -111,8 +112,36 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        enableHighRefreshRate()
         setContent {
             ZaytounApp()
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun enableHighRefreshRate() {
+        runCatching {
+            val activeDisplay = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                display ?: windowManager.defaultDisplay
+            } else {
+                windowManager.defaultDisplay
+            } ?: return
+            val currentMode = activeDisplay.mode ?: return
+            val modes = activeDisplay.supportedModes ?: return
+            val bestMode = modes
+                .filter {
+                    it.physicalWidth == currentMode.physicalWidth &&
+                        it.physicalHeight == currentMode.physicalHeight
+                }
+                .maxByOrNull { it.refreshRate }
+                ?: modes.maxByOrNull { it.refreshRate }
+
+            if (bestMode != null && bestMode.refreshRate > currentMode.refreshRate) {
+                window.attributes = window.attributes.apply {
+                    preferredDisplayModeId = bestMode.modeId
+                    preferredRefreshRate = bestMode.refreshRate
+                }
+            }
         }
     }
 }
@@ -139,8 +168,13 @@ fun ZaytounApp() {
             AnimatedContent(
                 targetState = uiState.activeUser == null,
                 transitionSpec = {
-                    (fadeIn(tween(320)) + scaleIn(initialScale = 0.97f, animationSpec = tween(320))) togetherWith
-                        fadeOut(tween(220))
+                    (fadeIn(tween(220)) + scaleIn(
+                        initialScale = 0.97f,
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioNoBouncy,
+                            stiffness = Spring.StiffnessMediumLow
+                        )
+                    )) togetherWith fadeOut(tween(150))
                 },
                 label = "authToMainTransition"
             ) { isUnauthenticated ->
@@ -275,9 +309,13 @@ private fun AuthenticatedMainScaffold(
                             .fillMaxSize(),
                         transitionSpec = {
                             val forward = targetState.ordinal >= initialState.ordinal
-                            val slideOffset = { fullWidth: Int -> if (forward) fullWidth / 12 else -fullWidth / 12 }
-                            (fadeIn(tween(240)) + slideInHorizontally(tween(260), slideOffset)) togetherWith
-                                (fadeOut(tween(180)) + slideOutHorizontally(tween(200)) { -slideOffset(it) })
+                            val slideOffset = { fullWidth: Int -> if (forward) fullWidth / 14 else -fullWidth / 14 }
+                            val slideSpring = spring<androidx.compose.ui.unit.IntOffset>(
+                                dampingRatio = Spring.DampingRatioNoBouncy,
+                                stiffness = Spring.StiffnessMedium
+                            )
+                            (fadeIn(tween(180)) + slideInHorizontally(slideSpring, slideOffset)) togetherWith
+                                (fadeOut(tween(140)) + slideOutHorizontally(slideSpring) { -slideOffset(it) })
                         },
                         label = "mainTabTransition"
                     ) { tab ->

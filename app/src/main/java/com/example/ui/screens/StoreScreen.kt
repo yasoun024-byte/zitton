@@ -106,6 +106,9 @@ fun StoreScreen(
     onToggleFavorite: (String) -> Unit
 ) {
     var selectedProduct by remember { mutableStateOf<Product?>(null) }
+    val filtered = remember(uiState.products, uiState.selectedCategory, uiState.searchQuery) {
+        uiState.filteredProducts
+    }
 
     selectedProduct?.let { product ->
         ProductDetailSheet(
@@ -281,7 +284,7 @@ fun StoreScreen(
                 contentPadding = PaddingValues(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(ProductCategory.entries) { category ->
+                items(ProductCategory.entries, contentType = { "category_chip" }) { category ->
                     val selected = uiState.selectedCategory == category
                     val chipIcon = when (category) {
                         ProductCategory.ALL -> Icons.Default.Apps
@@ -311,7 +314,6 @@ fun StoreScreen(
         }
 
         // Products List
-        val filtered = uiState.filteredProducts
         if (filtered.isEmpty()) {
             item {
                 Column(
@@ -340,7 +342,7 @@ fun StoreScreen(
                 }
             }
         } else {
-            items(filtered, key = { it.id }) { product ->
+            items(filtered, key = { it.id }, contentType = { "product_card" }) { product ->
                 ProductCard(
                     product = product,
                     isFavorite = uiState.favoriteIds.contains(product.id),

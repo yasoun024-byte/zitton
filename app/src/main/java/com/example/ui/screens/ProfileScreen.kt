@@ -255,7 +255,7 @@ fun ProfileScreen(
             item {
                 Text("المنتجات المفضلة (${favorites.size})", style = MaterialTheme.typography.titleMedium)
             }
-            items(favorites, key = { it.id }) { prod ->
+            items(favorites, key = { it.id }, contentType = { "favorite_item" }) { prod ->
                 LiquidGlassCard(
                     shape = RoundedCornerShape(18.dp),
                     modifier = Modifier

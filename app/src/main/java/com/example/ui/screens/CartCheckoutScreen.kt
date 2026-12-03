@@ -279,7 +279,7 @@ fun CartCheckoutScreen(
             )
         }
 
-        items(uiState.cartItems, key = { it.entityId }) { item ->
+        items(uiState.cartItems, key = { it.entityId }, contentType = { "cart_item" }) { item ->
             CartItemRow(
                 item = item,
                 onIncrease = { onUpdateQuantity(item.entityId, item.quantity + 1) },

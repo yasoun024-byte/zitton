@@ -85,12 +85,16 @@ fun OrdersTrackingScreen(
     AnimatedContent(
         targetState = selectedOrderId,
         transitionSpec = {
+            val slideSpring = spring<androidx.compose.ui.unit.IntOffset>(
+                dampingRatio = Spring.DampingRatioNoBouncy,
+                stiffness = Spring.StiffnessMedium
+            )
             if (targetState != null) {
-                (fadeIn(tween(260)) + slideInHorizontally(tween(280)) { it / 6 }) togetherWith
-                    fadeOut(tween(180))
+                (fadeIn(tween(180)) + slideInHorizontally(slideSpring) { it / 8 }) togetherWith
+                    fadeOut(tween(140))
             } else {
-                fadeIn(tween(240)) togetherWith
-                    (fadeOut(tween(200)) + slideOutHorizontally(tween(220)) { it / 6 })
+                fadeIn(tween(180)) togetherWith
+                    (fadeOut(tween(150)) + slideOutHorizontally(slideSpring) { it / 8 })
             }
         },
         label = "orderDetailTransition"
@@ -169,7 +173,7 @@ fun OrdersTrackingScreen(
                     }
                 }
 
-                items(orders, key = { it.id }) { order ->
+                items(orders, key = { it.id }, contentType = { "order_card" }) { order ->
                     val status = OrderStatus.fromNameSafe(order.status)
                     val targetProgress = (status.stepIndex + 1) / OrderStatus.entries.size.toFloat()
                     val animatedProgress by animateFloatAsState(
@@ -512,7 +516,7 @@ private fun OrderLiveDetailScreen(
             Text("سجل التحديثات المباشرة", style = MaterialTheme.typography.titleMedium)
         }
 
-        items(events, key = { it.id }) { event ->
+        items(events, key = { it.id }, contentType = { "order_event" }) { event ->
             LiquidGlassCard(
                 shape = RoundedCornerShape(18.dp),
                 modifier = Modifier

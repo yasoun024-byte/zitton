@@ -173,7 +173,7 @@ fun WilayaPickerSheet(
                     .heightIn(max = 420.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(filtered, key = { it.code }) { wilaya ->
+                items(filtered, key = { it.code }, contentType = { "wilaya_item" }) { wilaya ->
                     val isSelected = wilaya.code == selectedWilayaCode
                     Row(
                         modifier = Modifier
